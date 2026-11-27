@@ -14,6 +14,7 @@ const express = require('express');
 const router = express.Router();
 const { firestore } = require('../db/firestore');
 const { recordTransaction } = require('../db/transactions');
+const { isRealDate } = require('../lib/validate');
 
 const db = firestore();
 const rulesCollection = db.collection('recurring');
@@ -180,8 +181,8 @@ router.post('/', async (req, res) => {
     if (!['daily', 'weekly', 'biweekly', 'monthly', 'yearly'].includes(frequency)) {
       return res.status(400).json({ error: 'Frequency tidak dikenal' });
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startDate))) {
-      return res.status(400).json({ error: 'Tanggal mulai harus format YYYY-MM-DD' });
+    if (!isRealDate(String(startDate))) {
+      return res.status(400).json({ error: 'Tanggal mulai tidak valid, gunakan YYYY-MM-DD yang benar' });
     }
 
     const walletDoc = await db.collection('wallets').doc(walletId).get();
@@ -289,8 +290,8 @@ router.post('/run', async (req, res) => {
     const userId = ownerOf(req);
     const upTo = req.body && req.body.throughDate ? req.body.throughDate : today();
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(upTo))) {
-      return res.status(400).json({ error: 'Tanggal harus format YYYY-MM-DD' });
+    if (!isRealDate(String(upTo))) {
+      return res.status(400).json({ error: 'Tanggal tidak valid, gunakan YYYY-MM-DD yang benar' });
     }
 
     const snapshot = await rulesCollection.where('userId', '==', userId).get();

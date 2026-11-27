@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { firestore } = require('../db/firestore');
+const { withActualUsage } = require('../lib/budget-usage');
 
 const db = firestore();
 const budgetsCollection = db.collection('budgets');
@@ -29,7 +30,7 @@ function normalizeKind(value) {
 
 function normalizeCategories(categories) {
 	if (!Array.isArray(categories) || categories.length === 0) {
-		throw Object.assign(new Error('Categories must be a non-empty array'), { status: 400 });
+		throw Object.assign(new Error('Kategori wajib diisi minimal satu'), { status: 400 });
 	}
 	return categories.map((category) => {
 		const total = Number(category.total ?? 0);
@@ -54,7 +55,7 @@ router.post('/', async (req, res) => {
 		const userId = ownerOf(req);
 
 		if (!MONTH_PATTERN.test(String(month || ''))) {
-			return res.status(400).json({ error: 'Month must be in YYYY-MM format' });
+			return res.status(400).json({ error: 'Bulan harus format YYYY-MM' });
 		}
 
 		let normalized;
@@ -103,11 +104,15 @@ router.get('/:userId/:month', async (req, res) => {
 			.get();
 
 		if (querySnapshot.empty) {
-			return res.status(404).json({ message: 'Budget not found' });
+			return res.status(404).json({ message: 'Anggaran tidak ditemukan' });
 		}
 
 		const budget = querySnapshot.docs[0].data();
-		res.status(200).json({ id: querySnapshot.docs[0].id, ...budget });
+		// `used` is derived, never read from storage. The stored counter missed
+		// any expense recorded before the budget existed, which made this page
+		// disagree with the dashboard for the same month.
+		const categories = await withActualUsage(userId, month, budget.categories);
+		res.status(200).json({ id: querySnapshot.docs[0].id, ...budget, categories });
 	} catch (error) {
 		res.status(500).json({ error: error.message });
 	}
@@ -121,7 +126,7 @@ router.put('/:id', async (req, res) => {
 
 		const existing = await budgetsCollection.doc(req.params.id).get();
 		if (!existing.exists || existing.data().userId !== userId) {
-			return res.status(404).json({ error: 'Budget not found' });
+			return res.status(404).json({ error: 'Anggaran tidak ditemukan' });
 		}
 
 		let normalized;
@@ -132,7 +137,7 @@ router.put('/:id', async (req, res) => {
 		}
 
 		await budgetsCollection.doc(req.params.id).update({ categories: normalized });
-		res.status(200).json({ message: 'Budget updated' });
+		res.status(200).json({ message: 'Anggaran diperbarui' });
 	} catch (error) {
 		res.status(500).json({ error: error.message });
 	}
@@ -145,11 +150,11 @@ router.delete('/:id', async (req, res) => {
 		const existing = await budgetsCollection.doc(req.params.id).get();
 
 		if (!existing.exists || existing.data().userId !== userId) {
-			return res.status(404).json({ error: 'Budget not found' });
+			return res.status(404).json({ error: 'Anggaran tidak ditemukan' });
 		}
 
 		await budgetsCollection.doc(req.params.id).delete();
-		res.status(200).json({ message: 'Budget deleted' });
+		res.status(200).json({ message: 'Anggaran dihapus' });
 	} catch (error) {
 		res.status(500).json({ error: error.message });
 	}

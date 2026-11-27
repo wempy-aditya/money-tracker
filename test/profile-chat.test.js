@@ -305,20 +305,18 @@ test('testing the connection reports provider failure instead of throwing', asyn
 
 /* --------------------------------------------------------------------- chat */
 
-test('chat refuses to answer when unconfigured but still records the question', async () => {
+test('chat refuses to answer when unconfigured and records nothing', async () => {
 	const { agent } = await signUp('chat-unconfigured');
 
 	const res = await agent.post('/api/chat').send({ message: 'berapa saldo saya?' });
 	assert.equal(res.status, 409);
 	assert.deepEqual(res.body.missing, ['api_url', 'model', 'api_key']);
 
+	// A 409 means the turn never happened, so nothing is written. Recording the
+	// question anyway left history full of unanswered questions that were later
+	// replayed to the model as context.
 	const history = await agent.get('/api/chat');
-	assert.equal(history.body.messages.length, 2, 'question and refusal are both kept');
-	// The list is newest-first, so the refusal leads.
-	assert.equal(history.body.messages[0].role, 'assistant');
-	assert.match(history.body.messages[0].content, /belum lengkap/i);
-	assert.equal(history.body.messages[1].role, 'user');
-	assert.equal(history.body.messages[1].content, 'berapa saldo saya?');
+	assert.equal(history.body.messages.length, 0, 'a failed chat leaves no history');
 });
 
 test('an empty question is rejected and not recorded', async () => {

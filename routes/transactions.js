@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { firestore } = require('../db/firestore');
 const { recordTransaction, adjustBudgetUsed } = require('../db/transactions');
+const { isRealDate } = require('../lib/validate');
 
 const db = firestore();
 const transactionsCollection = db.collection('transactions');
@@ -80,6 +81,10 @@ router.put('/:id', async (req, res) => {
     }
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ error: 'Amount harus lebih besar dari nol' });
+    }
+    // The create path checks the calendar; an update must not be a way around it.
+    if (!isRealDate(String(date))) {
+      return res.status(400).json({ error: 'Tanggal tidak valid, gunakan YYYY-MM-DD yang benar' });
     }
 
     const trxRef = transactionsCollection.doc(req.params.id);

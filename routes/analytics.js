@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { firestore } = require('../db/firestore');
+const { expenseTotalsForMonth } = require('../lib/budget-usage');
 
 const db = firestore();
 const transactionsCollection = db.collection('transactions');
@@ -79,50 +80,35 @@ router.get('/budget-vs-actual/:userId/:month', async (req, res) => {
       if (rejectForeignUserId(req, res)) return;
       const { month } = req.params;
       const userId = ownerOf(req);
-  
+
       // Ambil data budget berdasarkan userId dan bulan
       const budgetsSnapshot = await budgetsCollection
         .where('userId', '==', userId)
         .where('month', '==', month)
         .get();
-  
-      let budgetData = {};
+
+      // Same helper the budgeting route uses, so both pages report the identical
+      // figure for the same month instead of one reading a stale counter.
+      const { bySub } = await expenseTotalsForMonth(userId, month);
+
+      const comparison = [];
       budgetsSnapshot.forEach(doc => {
         const data = doc.data();
-        data.categories.forEach(category => {
-          category.subcategories.forEach(subcategory => {
-            budgetData[subcategory.name] = subcategory.amount;
+        (data.categories || []).forEach(category => {
+          (category.subcategories || []).forEach(subcategory => {
+            const budget = Number(subcategory.amount) || 0;
+            const actual = bySub[subcategory.name] || 0;
+            comparison.push({
+              category: category.name,
+              subcategory: subcategory.name,
+              budget,
+              actual,
+              difference: budget - actual
+            });
           });
         });
       });
-  
-      // Ambil data transaksi untuk bulan tertentu
-      const transactionsSnapshot = await transactionsCollection
-        .where('userId', '==', userId)
-        .where('date', '>=', `${month}-01`)
-        .where('date', '<=', `${month}-31`)
-        .get();
-  
-      let actualData = {};
-      transactionsSnapshot.forEach(doc => {
-        const data = doc.data();
-        if (data.type === "expense") {
-          if (!actualData[data.subcategory]) actualData[data.subcategory] = 0;
-          actualData[data.subcategory] += data.amount;
-        }
-      });
-  
-      // Buat perbandingan antara budget dan pengeluaran sebenarnya
-      let comparison = [];
-      for (const subcategory in budgetData) {
-        comparison.push({
-          subcategory,
-          budget: budgetData[subcategory],
-          actual: actualData[subcategory] || 0,
-          difference:  budgetData[subcategory] - (actualData[subcategory] || 0) 
-        });
-      }
-  
+
       res.status(200).json(comparison);
     } catch (error) {
       res.status(500).json({ error: error.message });

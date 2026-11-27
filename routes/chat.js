@@ -73,15 +73,10 @@ router.post('/', async (req, res) => {
 
 	const status = store.connectionStatus(userId);
 	if (!status.configured) {
-		// The question is still recorded: the user asked something, and losing it
-		// because the connection was not set up yet is the kind of thing that
-		// makes a chat feel unreliable.
-		store.appendMessage(userId, 'user', question);
-		store.appendMessage(
-			userId,
-			'assistant',
-			'Belum bisa menjawab karena pengaturan AI belum lengkap. Buka halaman Pengaturan dan isi URL API, nama model, dan API key.'
-		);
+		// Nothing is recorded here. The question used to be stored even though the
+		// request failed with 409, which left the history full of questions that
+		// were never answered — once the AI was configured, those stale turns were
+		// replayed as context. The UI keeps the typed text, so nothing is lost.
 		return res.status(409).json({
 			error: 'AI belum dikonfigurasi',
 			missing: status.missing,

@@ -109,7 +109,7 @@ test('POST /api/wallets/transfer rejects insufficient balance', async () => {
 	const to = await seedWallet({ balance: 0 });
 	const res = await agent.post('/api/wallets/transfer').send({ fromWalletId: from, toWalletId: to, amount: 99_999 });
 	assert.equal(res.status, 400);
-	assert.match(res.body.error, /Insufficient balance/);
+	assert.match(res.body.error, /Saldo tidak mencukupi/);
 });
 
 test('POST /api/transactions rejects incomplete fields', async () => {
@@ -174,18 +174,20 @@ test('POST /api/transactions expense decreases wallet balance', async () => {
 test('expense transaction updates the matching budget subcategory used amount', async () => {
 	const { agent, userId } = await sessionPromise;
 	const walletId = await seedWallet({ balance: 1_000_000 });
+	// `used` is derived from the ledger, so this test needs a month no other test
+	// writes an expense into — 2026-09 is shared by several of them.
 	await agent.post('/api/budgeting').send({
-		month: '2026-09',
+		month: '2026-10',
 		categories: [
 			{ name: 'Makan', total: 1_500_000, subcategories: [{ name: 'Belanja', amount: 1_000_000 }] }
 		]
 	});
 
-	await agent.post('/api/transactions').send({ date: '2026-09-07', amount: 300_000, type: 'expense',
+	await agent.post('/api/transactions').send({ date: '2026-10-07', amount: 300_000, type: 'expense',
 		walletId, category: 'Makan', subcategory: 'Belanja'
 	});
 
-	const budget = await agent.get(`/api/budgeting/${userId}/2026-09`);
+	const budget = await agent.get(`/api/budgeting/${userId}/2026-10`);
 	assert.equal(budget.status, 200);
 	assert.equal(budget.body.categories[0].subcategories[0].used, 300_000);
 });
@@ -449,7 +451,7 @@ test('goal allocation cannot exceed frozen funds', async () => {
 		name: 'Beli Mobil', targetAmount: 50_000_000, currentAmount: 900_000, targetDate: '2026-12-31'
 	});
 	assert.equal(tooMuch.status, 400);
-	assert.match(tooMuch.body.error, /Not enough frozen funds/);
+	assert.match(tooMuch.body.error, /Dana beku yang tersedia tidak cukup/);
 });
 
 test('goal CRUD round trip', async () => {
@@ -495,7 +497,7 @@ test('increasing a goal allocation above available frozen funds is rejected', as
 		name: 'Awal', targetAmount: 10_000_000, currentAmount: 900_000_000, targetDate: '2026-12-31'
 	});
 	assert.equal(res.status, 400);
-	assert.match(res.body.error, /Not enough frozen funds/);
+	assert.match(res.body.error, /Dana beku yang tersedia tidak cukup/);
 });
 
 test('GET /api/goals returns a list', async () => {

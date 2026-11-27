@@ -148,7 +148,7 @@
 			setText('monthlyExpense', App.formatRupiah(expense));
 
 			var days = getDaysInMonth(currentMonth);
-			setText('avgDailyIncome', 'Rata-rata harian ' + App.formatRupiahShort(income / days));
+			setText('avgDailyIncome', 'Rata-rata pemasukan harian ' + App.formatRupiahShort(income / days));
 			setText('dailyAvgExpense', App.formatRupiahShort(expense / days));
 
 			var incomeChange = percentageChange(income, Number(previous.totalIncome) || 0);

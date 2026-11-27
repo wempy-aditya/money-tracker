@@ -164,6 +164,25 @@ Sessions in-process      restarting the server logs everyone out
 Before exposing this beyond a LAN, you need TLS and a way to recover a lost
 password.
 
+## Data integrity
+
+Rules that keep the ledger and the wallet balances from disagreeing:
+
+```text
+Wallet delete    refused with 409 while transactions, recurring rules, goals or
+                 transfers still reference it. The response names the counts so
+                 the user knows what to move first.
+Budget usage     derived from transactions on every read, never from the stored
+                 `used` counter. The Pages/Analytics pair therefore always agree,
+                 even when the budget was created after the expense.
+Dates            validated as real calendar dates (2026-02-30 and 9999-99-99 are
+                 rejected) on create, update, recurring rules and goals.
+Numbers          wallet balance/frozen must be finite, non-negative, and
+                 frozen <= balance. Non-numeric input is a 400, never stored.
+Exports          formula-leading cells are prefixed so opening the CSV in Excel
+                 does not execute `=cmd|...`.
+```
+
 ## Recurring rules
 
 A rule is a template, not a record. Nothing is written until you press **Jalankan

@@ -534,7 +534,7 @@ test('a goal cannot be funded by another user frozen funds', async () => {
 		name: 'Bob Goal', targetAmount: 10000, currentAmount: 1000, targetDate: '2026-12-31'
 	});
 	assert.equal(res.status, 400);
-	assert.match(res.body.error, /frozen/i);
+	assert.match(res.body.error, /dana beku/i);
 });
 
 // --------------------------------------------------------------- export fixes

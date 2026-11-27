@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { firestore } = require('../db/firestore');
+const { isRealDate, todayIso } = require('../lib/validate');
 
 const db = firestore();
 const goalsCollection = db.collection('goals');
@@ -47,7 +48,7 @@ router.get('/', async (req, res) => {
         res.json(goals);
     } catch (error) {
         console.error('Error getting goals:', error);
-        res.status(500).json({ error: 'Failed to get goals' });
+        res.status(500).json({ error: 'Gagal memuat target' });
     }
 });
 
@@ -57,7 +58,7 @@ router.get('/:id', async (req, res) => {
         const goalDoc = await goalsCollection.doc(req.params.id).get();
 
         if (!isOwner(goalDoc, ownerOf(req))) {
-            return res.status(404).json({ error: 'Goal not found' });
+            return res.status(404).json({ error: 'Target tidak ditemukan' });
         }
 
         res.json({
@@ -66,7 +67,7 @@ router.get('/:id', async (req, res) => {
         });
     } catch (error) {
         console.error('Error getting goal:', error);
-        res.status(500).json({ error: 'Failed to get goal' });
+        res.status(500).json({ error: 'Gagal memuat target' });
     }
 });
 
@@ -78,13 +79,21 @@ router.post('/', async (req, res) => {
 
         // Validate required fields
         if (!name || !targetAmount || !targetDate) {
-            return res.status(400).json({ error: 'Name, target amount, and target date are required' });
+            return res.status(400).json({ error: 'Nama, nominal target, dan tenggat wajib diisi' });
+        }
+        // A target date in the past means the goal is unreachable the moment it
+        // is created, and it renders as permanently overdue.
+        if (!isRealDate(String(targetDate))) {
+            return res.status(400).json({ error: 'Tenggat tidak valid, gunakan YYYY-MM-DD yang benar' });
+        }
+        if (String(targetDate) < todayIso()) {
+            return res.status(400).json({ error: 'Tenggat tidak boleh tanggal yang sudah lewat' });
         }
 
         // Create new goal
         const newGoal = {
             userId,
-            name,
+            name: String(name).trim(),
             targetAmount: Number(targetAmount),
             currentAmount: Number(currentAmount || 0),
             targetDate,
@@ -97,7 +106,7 @@ router.post('/', async (req, res) => {
         const remainingFrozen = await frozenAvailableFor(userId);
 
         if (newGoal.currentAmount > remainingFrozen) {
-            return res.status(400).json({ error: 'Not enough frozen funds available' });
+            return res.status(400).json({ error: 'Dana beku yang tersedia tidak cukup' });
         }
 
         const docRef = await goalsCollection.add(newGoal);
@@ -108,7 +117,7 @@ router.post('/', async (req, res) => {
         });
     } catch (error) {
         console.error('Error creating goal:', error);
-        res.status(500).json({ error: 'Failed to create goal' });
+        res.status(500).json({ error: 'Gagal membuat target' });
     }
 });
 
@@ -121,14 +130,17 @@ router.put('/:id', async (req, res) => {
 
         // Validate required fields
         if (!name || !targetAmount || !targetDate) {
-            return res.status(400).json({ error: 'Name, target amount, and target date are required' });
+            return res.status(400).json({ error: 'Nama, nominal target, dan tenggat wajib diisi' });
+        }
+        if (!isRealDate(String(targetDate))) {
+            return res.status(400).json({ error: 'Tenggat tidak valid, gunakan YYYY-MM-DD yang benar' });
         }
 
         // Get the original goal
         const goalDoc = await goalsCollection.doc(goalId).get();
 
         if (!isOwner(goalDoc, userId)) {
-            return res.status(404).json({ error: 'Goal not found' });
+            return res.status(404).json({ error: 'Target tidak ditemukan' });
         }
 
         const originalGoal = goalDoc.data();
@@ -142,7 +154,7 @@ router.put('/:id', async (req, res) => {
             const remainingFrozen = (await frozenAvailableFor(userId, goalId)) + originalGoal.currentAmount;
 
             if (additionalAllocation > remainingFrozen) {
-                return res.status(400).json({ error: 'Not enough frozen funds available' });
+                return res.status(400).json({ error: 'Dana beku yang tersedia tidak cukup' });
             }
         }
 
@@ -164,7 +176,7 @@ router.put('/:id', async (req, res) => {
         });
     } catch (error) {
         console.error('Error updating goal:', error);
-        res.status(500).json({ error: 'Failed to update goal' });
+        res.status(500).json({ error: 'Gagal memperbarui target' });
     }
 });
 
@@ -177,7 +189,7 @@ router.delete('/:id', async (req, res) => {
         const goalDoc = await goalsCollection.doc(goalId).get();
 
         if (!isOwner(goalDoc, ownerOf(req))) {
-            return res.status(404).json({ error: 'Goal not found' });
+            return res.status(404).json({ error: 'Target tidak ditemukan' });
         }
 
         await goalsCollection.doc(goalId).delete();
@@ -185,7 +197,7 @@ router.delete('/:id', async (req, res) => {
         res.json({ message: 'Goal deleted successfully' });
     } catch (error) {
         console.error('Error deleting goal:', error);
-        res.status(500).json({ error: 'Failed to delete goal' });
+        res.status(500).json({ error: 'Gagal menghapus target' });
     }
 });
 

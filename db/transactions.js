@@ -8,6 +8,7 @@
  */
 
 const { firestore } = require('./firestore');
+const { isRealDate } = require('../lib/validate');
 
 const db = firestore();
 
@@ -64,8 +65,10 @@ async function recordTransaction(userId, input) {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw Object.assign(new Error('Amount harus lebih besar dari nol'), { status: 400 });
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
-    throw Object.assign(new Error('Tanggal harus format YYYY-MM-DD'), { status: 400 });
+  // A shape-only regex let 2026-02-30 and 9999-99-99 through, which stored a row
+  // no month filter could ever find while still deducting the wallet.
+  if (!isRealDate(String(date))) {
+    throw Object.assign(new Error('Tanggal tidak valid, gunakan YYYY-MM-DD yang benar'), { status: 400 });
   }
 
   const walletsCollection = db.collection('wallets');

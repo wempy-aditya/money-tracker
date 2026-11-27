@@ -37,6 +37,27 @@ function cleanNumber(value, { min = 0, max = 200, fallback = null } = {}) {
 }
 
 /**
+ * Like cleanNumber but reports out-of-range input instead of silently clamping.
+ *
+ * Clamping `temperature: 99` to 2 returned 200 with a different value than the
+ * caller asked for, so the UI could show a saved setting the user never chose.
+ * A range error is the honest answer; only the empty case falls back.
+ */
+function checkNumberRange(value, { field, min, max, fallback }) {
+	if (value === undefined || value === null || value === '') {
+		return { value: fallback, error: null };
+	}
+	const parsed = Number(value);
+	if (!Number.isFinite(parsed)) {
+		return { value: fallback, error: `${field} harus berupa angka` };
+	}
+	if (parsed < min || parsed > max) {
+		return { value: parsed, error: `${field} harus antara ${min} dan ${max}` };
+	}
+	return { value: parsed, error: null };
+}
+
+/**
  * Validates the base URL shape now, so the first chat does not fail with an
  * opaque fetch error. Only http(s): this value is user-supplied and must never
  * reach a file:// or another local scheme.
@@ -94,15 +115,21 @@ router.put('/', (req, res) => {
 		// and the model, which then made every chat fail with "not configured".
 		const current = store.readSettingsWithKey(userId);
 
+		const temperature = checkNumberRange(body.temperature, {
+			field: 'Temperature', min: 0, max: 2, fallback: current.temperature
+		});
+		if (temperature.error) return res.status(400).json({ error: temperature.error });
+
+		const maxTokens = checkNumberRange(body.max_tokens, {
+			field: 'Max tokens', min: 64, max: 32000, fallback: current.max_tokens
+		});
+		if (maxTokens.error) return res.status(400).json({ error: maxTokens.error });
+
 		const values = {
 			api_url: body.api_url === undefined ? current.api_url : cleanText(body.api_url),
 			model: body.model === undefined ? current.model : cleanText(body.model),
-			temperature: body.temperature === undefined
-				? current.temperature
-				: cleanNumber(body.temperature, { min: 0, max: 2, fallback: 0.7 }),
-			max_tokens: body.max_tokens === undefined
-				? current.max_tokens
-				: cleanNumber(body.max_tokens, { min: 64, max: 32000, fallback: 1024 }),
+			temperature: body.temperature === undefined ? current.temperature : temperature.value,
+			max_tokens: body.max_tokens === undefined ? current.max_tokens : maxTokens.value,
 			// Absent means keep. Only an explicit empty string resets to default.
 			persona: body.persona === undefined
 				? current.persona

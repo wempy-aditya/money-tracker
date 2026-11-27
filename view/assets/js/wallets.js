@@ -121,6 +121,16 @@
 				select.value = previous;
 			}
 		});
+
+		// Both pickers defaulted to the first wallet, so the transfer form opened
+		// with the same source and destination and the first submit always failed.
+		// Destination now defaults to any wallet other than the selected source.
+		var from = document.getElementById('fromWallet');
+		var to = document.getElementById('toWallet');
+		if (to && from && to.value === from.value && wallets.length > 1) {
+			var other = wallets.find(function (w) { return w.id !== from.value; });
+			if (other) to.value = other.id;
+		}
 	}
 
 	function load() {
