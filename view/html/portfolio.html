@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portofolio - Daily Money Tracker</title>
+    <script>
+        try {
+            var stored = localStorage.getItem('money-tracker-theme');
+            if (stored === 'light' || stored === 'dark') {
+                document.documentElement.setAttribute('data-theme', stored);
+            }
+        } catch (error) { /* Ignore. */ }
+    </script>
+    <link rel="stylesheet" href="/assets/css/app.css" />
+    <style>
+        .holding__top {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .holding__symbol {
+            font-size: 16px;
+            margin-right: auto;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .holding__name {
+            display: block;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+        }
+
+        .holding__figures {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .holding__value {
+            font-size: 20px;
+            font-weight: 650;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+        }
+
+        .holding__price {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .holding__meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .holding__actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .holding--unpriced {
+            opacity: 0.75;
+        }
+
+        .alloc-bar {
+            display: flex;
+            height: 10px;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 12px;
+            background: var(--surface-sunken);
+        }
+
+        .alloc-bar__seg {
+            height: 100%;
+        }
+
+        .alloc-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .alloc-legend__dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            margin-right: 6px;
+            vertical-align: baseline;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="nav">
+        <div class="nav__inner">
+            <a class="nav__brand" href="/home">
+                <span class="nav__mark" aria-hidden="true">Rp</span>
+                <span>Money Tracker</span>
+            </a>
+            <div class="nav__links">
+                <a class="nav__link" href="/home">Dashboard</a>
+                <a class="nav__link" href="/transactions">Transaksi</a>
+                <a class="nav__link" href="/budget">Anggaran</a>
+                <a class="nav__link" href="/wallet">Dompet</a>
+
+                <div class="nav__group" data-nav-group>
+                    <button class="nav__link nav__group__button" type="button"
+                        data-nav-group-toggle aria-expanded="false" aria-haspopup="true">Lainnya
+                        <span class="nav__caret" aria-hidden="true">&#9662;</span>
+                    </button>
+                    <div class="nav__group__menu" data-nav-group-menu hidden>
+                        <a class="nav__link" href="/chat">Asisten</a>
+                        <a class="nav__link" href="/portfolio">Portofolio</a>
+                        <a class="nav__link" href="/debts">Utang &amp; Piutang</a>
+                        <a class="nav__link" href="/goals">Target</a>
+                        <a class="nav__link" href="/recurring">Aturan</a>
+                        <a class="nav__link" href="/insights">Insights</a>
+                        <a class="nav__link" href="/guide">Panduan</a>
+                        <a class="nav__link" href="/profile">Profil</a>
+                        <a class="nav__link" href="/settings">Pengaturan</a>
+
+                    </div>
+                </div>
+            </div>
+            <div class="nav__actions">
+                <span class="nav__user" id="currentUser"></span>
+                <button class="icon-btn" type="button" data-theme-toggle aria-label="Ganti tema">&#9681;</button>
+                <button class="icon-btn" type="button" data-sign-out aria-label="Keluar" title="Keluar">&#9099;</button>
+            </div>
+        </div>
+    </nav>
+
+    <a class="fab" href="/chat" aria-label="Buka Asisten"><svg class="fab__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="fab__label">Asisten</span></a>
+    <nav class="bottom-nav" aria-label="Navigasi bawah">
+        <div class="bottom-nav__inner">
+            <a class="bottom-nav__link" href="/home"><svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>Dashboard</span></a>
+            <a class="bottom-nav__link" href="/transactions"><svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8"/></svg><span>Transaksi</span></a>
+            <a class="bottom-nav__link" href="/budget"><svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/><path d="M12 12 18.5 5.5"/></svg><span>Anggaran</span></a>
+            <a class="bottom-nav__link" href="/wallet"><svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h11A2.5 2.5 0 0 1 19 7.5V9"/><path d="M3 7.5V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2.5"/><path d="M21 10.5h-4.25a2.25 2.25 0 0 0 0 4.5H21a1 1 0 0 0 1-1v-2.5a1 1 0 0 0-1-1Z"/></svg><span>Dompet</span></a>
+            <button class="bottom-nav__link bottom-nav__button" type="button" data-nav-group-toggle aria-expanded="false" aria-haspopup="true"><svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Lainnya</span></button>
+
+        </div>
+
+    <div class="bottom-nav__sheet" data-bottom-sheet-menu hidden>
+        <div class="bottom-nav__backdrop" data-bottom-sheet-backdrop></div>
+        <div class="bottom-nav__panel" role="menu" aria-label="Lainnya">
+                        <a class="nav__link" href="/chat">Asisten</a>
+                        <a class="nav__link" href="/portfolio">Portofolio</a>
+                        <a class="nav__link" href="/debts">Utang &amp; Piutang</a>
+                        <a class="nav__link" href="/goals">Target</a>
+                        <a class="nav__link" href="/recurring">Aturan</a>
+                        <a class="nav__link" href="/insights">Insights</a>
+                        <a class="nav__link" href="/guide">Panduan</a>
+                        <a class="nav__link" href="/profile">Profil</a>
+                        <a class="nav__link" href="/settings">Pengaturan</a>
+        </div>
+    </div>
+</nav>
+
+    <main class="page">
+        <div class="page-head">
+            <div class="page-head__text">
+                <h1>Portofolio</h1>
+                <p>Nilai aset mengikuti harga pasar, bukan angka yang Anda ketik.</p>
+            </div>
+            <button class="btn btn--primary" type="button" onclick="openAddModal()">Tambah aset</button>
+        </div>
+
+        <div class="card mb-16">
+            <div class="card__body">
+                <div class="stats">
+                    <div class="stat stat--accent">
+                        <div class="stat__label">Nilai pasar</div>
+                        <div class="stat__value" id="marketValue">Rp0</div>
+                        <div class="stat__sub" id="valueHint">Belum ada aset</div>
+                    </div>
+                    <div class="stat" id="unrealizedCard">
+                        <div class="stat__label">Untung / rugi (belum terealisasi)</div>
+                        <div class="stat__value" id="unrealized">Rp0</div>
+                        <div class="stat__sub" id="unrealizedPercent">-</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat__label">Total modal</div>
+                        <div class="stat__value" id="totalCost">Rp0</div>
+                        <div class="stat__sub" id="costHint">Harga beli rata-rata</div>
+                    </div>
+                    <div class="stat" id="dayChangeCard">
+                        <div class="stat__label">Perubahan hari ini</div>
+                        <div class="stat__value" id="dayChange">Rp0</div>
+                        <div class="stat__sub" id="dayChangePercent">-</div>
+                    </div>
+                </div>
+
+                <div id="allocationBlock" hidden>
+                    <div class="alloc-bar" id="allocBar"></div>
+                    <div class="alloc-legend" id="allocLegend"></div>
+                </div>
+
+                <p class="field__hint" style="margin-top:14px">
+                    Nilai di atas dihitung dari <strong>jumlah lembar × harga pasar terakhir</strong>, bukan
+                    angka yang disimpan. Harga diambil dari Yahoo Finance (gratis, tanpa API key) dan
+                    diperbarui paling cepat setiap 5 menit. Aset <em>tidak</em> menambah saldo dompet —
+                    uangnya sudah keluar dari dompet saat Anda membelinya.
+                </p>
+            </div>
+        </div>
+
+        <div class="toolbar mb-16">
+            <div class="sort-control">
+                <label class="sort-control__label" for="filterKind">Tampilkan</label>
+                <select class="select" id="filterKind" aria-label="Filter jenis aset">
+                    <option value="">Semua jenis</option>
+                    <option value="stock">Saham</option>
+                    <option value="crypto">Kripto</option>
+                    <option value="commodity">Komoditas</option>
+                    <option value="fund">Reksa dana</option>
+                    <option value="other">Lainnya</option>
+                </select>
+            </div>
+            <button class="btn btn--secondary" type="button" onclick="refreshPrices()" id="refreshBtn">
+                Perbarui harga
+            </button>
+        </div>
+
+        <div class="grid-auto" id="holdingsList">
+            <div class="card">
+                <div class="card__body">
+                    <div class="empty">Memuat...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tambah / edit aset -->
+    <div class="modal" id="formModal">
+        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+            <h2 class="modal__title" id="formModalTitle">Tambah aset</h2>
+            <p class="modal__desc" id="formModalDesc">Nilai pasar dihitung otomatis dari harga terkini.</p>
+            <form id="holdingForm">
+                <div class="field">
+                    <label class="field__label" for="holdingSymbol">Kode / simbol</label>
+                    <input class="input" type="text" id="holdingSymbol" placeholder="INET, BBCA, BTC-USD, GC=F"
+                        maxlength="24" autocomplete="off" required />
+                    <p class="field__hint" id="symbolHint">
+                        Saham IDX cukup kodenya (INET). Kripto pakai pasangan (BTC-USD). Emas GC=F.
+                    </p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="holdingKind">Jenis</label>
+                    <select class="select" id="holdingKind" required>
+                        <option value="stock">Saham</option>
+                        <option value="crypto">Kripto</option>
+                        <option value="commodity">Komoditas</option>
+                        <option value="fund">Reksa dana</option>
+                        <option value="other">Lainnya</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="holdingQuantity">Jumlah lembar / unit</label>
+                    <input class="input" type="number" id="holdingQuantity" inputmode="decimal" step="any" min="0"
+                        required />
+                </div>
+                <div class="field">
+                    <label class="field__label" for="holdingAveragePrice">Harga beli rata-rata (Rp)</label>
+                    <input class="input" type="number" id="holdingAveragePrice" inputmode="decimal" step="any" min="0"
+                        required />
+                    <p class="field__hint">
+                        Total modal = jumlah × harga ini. Tidak berubah walau harga pasar bergerak.
+                    </p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="holdingNote">Catatan</label>
+                    <input class="input" type="text" id="holdingNote" maxlength="300" placeholder="Opsional" />
+                </div>
+                <div class="modal__actions">
+                    <button class="btn btn--secondary" type="button" onclick="closeFormModal()">Batal</button>
+                    <button class="btn btn--primary" type="submit" id="holdingSubmit">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hapus -->
+    <div class="modal" id="deleteModal">
+        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+            <h2 class="modal__title" id="deleteModalTitle">Hapus aset</h2>
+            <p class="modal__desc" id="deleteDesc">
+                Catatan dihapus. Transaksi pembelian yang sudah tercatat tidak ikut dihapus.
+            </p>
+            <div class="modal__actions">
+                <button class="btn btn--secondary" type="button" onclick="closeDeleteModal()">Batal</button>
+                <button class="btn btn--danger" type="button" onclick="confirmDelete()">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/portfolio.js"></script>
+</body>
+
+</html>

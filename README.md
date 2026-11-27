@@ -66,6 +66,7 @@ npm run test:clean # delete the test database
 | `/budget` | Anggaran | Per-category limits for a month, and the needs/wants label |
 | `/goals` | Target | Savings goals funded from frozen funds |
 | `/debts` | Utang &amp; Piutang | Money borrowed and money lent, with repayments |
+| `/portfolio` | Portofolio | Holdings valued at live market prices |
 | `/recurring` | Aturan | Recurring rules as templates, run on demand |
 | `/insights` | Advanced Financial Insights | The four analyses below |
 | `/chat` | Asisten | The AI advisor, which reads your profile and your data |
@@ -225,6 +226,60 @@ Rules: overpayment is refused with the remaining figure; a payment can be undone
 already paid is refused; disbursing twice is refused rather than double-crediting.
 Deleting a note does **not** delete the transactions it produced — those are real
 cash movements with their own history.
+
+## Portfolio
+
+Holdings whose value floats with the market. The rule is the same one the budget
+uses: **the value is never stored**.
+
+```text
+stored     symbol, quantity, averagePrice (what you paid), kind, note
+derived    marketValue = quantity × live price
+           unrealized  = marketValue − (quantity × averagePrice)
+           net worth   = cash + portfolio + receivables − payables
+```
+
+A holding is deliberately **not** a wallet. When you buy 100 lots of INET the cash
+leaves your wallet and becomes an asset; adding the portfolio value to a wallet
+balance too would count the same rupiah twice. So the portfolio sits beside the
+wallets and only meets them in net worth.
+
+### Where prices come from
+
+One source: the Yahoo Finance chart endpoint. Free, no key, and one shape covers
+everything the app needs.
+
+```text
+INET / BBCA      bare 4-letter IDX ticker -> INET.JK automatically
+^JKSE            IHSG
+BTC-USD          crypto, quoted in USD
+GC=F             gold futures, USD
+IDR=X            USD/IDR, used to convert every USD quote to rupiah
+```
+
+One source, not "whichever is cheapest": the same bitcoin differs by real money
+between venues (59.135 / 59.413 / 59.332 on one afternoon). Mixing them makes a
+single holding jump between page loads for no economic reason.
+
+### Failure behaviour
+
+```text
+Cache          5 minutes, in process, one entry per symbol
+Stale          a failed fetch serves the last known price marked stale, up to 24h
+Unpriced       a row that cannot be priced reports null and an error reason,
+               is excluded from the total, and sorts last. Never silently 0.
+FX failure     fails loudly instead of inventing a rate
+```
+
+`unpricedCount` travels with every summary so the UI can say "3 of 5 priced"
+rather than presenting a total that quietly omits two positions.
+
+Symbols are verified when a holding is created — a typo is a `400`, not an
+unpriced row nobody can explain later. A duplicate symbol is `409`: one row per
+instrument, or the allocation chart and the totals start lying.
+
+Deleting a holding does not touch the transactions that bought it. Those are real
+cash movements; the portfolio is a separate view of the same money.
 
 ## Recurring rules
 

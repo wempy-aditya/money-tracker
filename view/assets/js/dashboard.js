@@ -114,20 +114,25 @@
 	/* ------------------------------------------------------------- loaders */
 
 	/**
-	 * Utang, piutang, and the net position they imply.
+	 * Utang, piutang, portfolio, and the net position they imply.
 	 *
-	 * Kept separate from the wallet summary on purpose: a debt does not change any
-	 * wallet balance, so folding it into "Total saldo" would be wrong. What it does
-	 * change is net worth, which is why that figure is composed here from the
-	 * wallet total plus receivables minus payables.
+	 * Kept separate from the wallet summary on purpose: neither a debt nor a
+	 * holding changes a wallet balance, so folding either into "Total saldo" would
+	 * be wrong — and would count the same rupiah twice, since the cash that bought
+	 * the shares already left the wallet. What they both change is net worth, which
+	 * is composed here.
 	 */
 	function loadDebtSummary() {
 		return Promise.all([
 			App.api('/api/debts'),
-			App.api('/api/analytics/wallets/' + encodeURIComponent(userId))
+			App.api('/api/analytics/wallets/' + encodeURIComponent(userId)),
+			// A failed portfolio call must not take the whole card down, so it is
+			// caught locally and treated as "no portfolio".
+			App.api('/api/portfolio').catch(function () { return { summary: {} }; })
 		]).then(function (results) {
 			var summary = (results[0] && results[0].summary) || {};
 			var wallets = results[1] || [];
+			var portfolio = (results[2] && results[2].summary) || {};
 
 			var cash = wallets.reduce(function (total, wallet) {
 				return total + (Number(wallet.balance) || 0);
@@ -135,24 +140,32 @@
 
 			var payable = Number(summary.payable) || 0;
 			var receivable = Number(summary.receivable) || 0;
-			var netWorth = cash + receivable - payable;
+			var invested = Number(portfolio.marketValue) || 0;
+			var netWorth = cash + invested + receivable - payable;
 
 			setText('dashPayable', App.formatRupiah(payable));
 			setText('dashReceivable', App.formatRupiah(receivable));
+			setText('dashPortfolio', App.formatRupiah(invested));
 			setText('dashNetWorth', App.formatRupiah(netWorth));
 			setText('dashOverdue', App.formatRupiah(summary.overdueAmount));
 
 			setText('dashNetWorthHint',
 				'Saldo ' + App.formatRupiahShort(cash) +
+				' + portofolio ' + App.formatRupiahShort(invested) +
 				' + piutang ' + App.formatRupiahShort(receivable) +
 				' − utang ' + App.formatRupiahShort(payable));
+
+			if (portfolio.unpricedCount > 0) {
+				setText('dashPortfolio', App.formatRupiah(invested) + ' ('
+					+ (portfolio.positions - portfolio.unpricedCount) + '/' + portfolio.positions + ')');
+			}
 
 			setText('dashOverdueCount',
 				summary.overdueCount ? summary.overdueCount + ' catatan lewat tempo' : 'tidak ada');
 		}).catch(function () {
-			// A debt summary is an addition to the dashboard; if it cannot load, the
-			// rest of the page must still render.
-			setText('dashNetWorthHint', 'Ringkasan utang gagal dimuat');
+			// The card is an addition to the dashboard; if it cannot load, the rest of
+			// the page must still render.
+			setText('dashNetWorthHint', 'Ringkasan aset gagal dimuat');
 		});
 	}
 

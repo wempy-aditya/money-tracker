@@ -74,6 +74,7 @@
                     </button>
                     <div class="nav__group__menu" data-nav-group-menu hidden>
                         <a class="nav__link" href="/chat">Asisten</a>
+                        <a class="nav__link" href="/portfolio">Portofolio</a>
                         <a class="nav__link" href="/debts">Utang &amp; Piutang</a>
                         <a class="nav__link" href="/goals">Target</a>
                         <a class="nav__link" href="/recurring">Aturan</a>
@@ -108,6 +109,7 @@
         <div class="bottom-nav__backdrop" data-bottom-sheet-backdrop></div>
         <div class="bottom-nav__panel" role="menu" aria-label="Lainnya">
                         <a class="nav__link" href="/chat">Asisten</a>
+                        <a class="nav__link" href="/portfolio">Portofolio</a>
                         <a class="nav__link" href="/debts">Utang &amp; Piutang</a>
                         <a class="nav__link" href="/goals">Target</a>
                         <a class="nav__link" href="/recurring">Aturan</a>
@@ -230,10 +232,15 @@
                         <div class="stat__label">Piutang belum diterima</div>
                         <div class="stat__value" id="dashReceivable">Rp0</div>
                     </div>
+                    <div class="stat stat--accent">
+                        <div class="stat__label">Nilai portofolio</div>
+                        <div class="stat__value" id="dashPortfolio">Rp0</div>
+                        <div class="stat__sub"><a href="/portfolio">Kelola aset</a></div>
+                    </div>
                     <div class="stat">
                         <div class="stat__label">Kekayaan bersih</div>
                         <div class="stat__value" id="dashNetWorth">Rp0</div>
-                        <div class="stat__sub" id="dashNetWorthHint">Saldo + piutang &minus; utang</div>
+                        <div class="stat__sub" id="dashNetWorthHint">Saldo + portofolio + piutang &minus; utang</div>
                     </div>
                     <div class="stat stat--warning">
                         <div class="stat__label">Lewat jatuh tempo</div>
