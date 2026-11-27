@@ -65,6 +65,7 @@ npm run test:clean # delete the test database
 | `/transactions` | Transaksi | Every transaction, filtered by month and type |
 | `/budget` | Anggaran | Per-category limits for a month, and the needs/wants label |
 | `/goals` | Target | Savings goals funded from frozen funds |
+| `/debts` | Utang &amp; Piutang | Money borrowed and money lent, with repayments |
 | `/recurring` | Aturan | Recurring rules as templates, run on demand |
 | `/insights` | Advanced Financial Insights | The four analyses below |
 | `/chat` | Asisten | The AI advisor, which reads your profile and your data |
@@ -182,6 +183,48 @@ Numbers          wallet balance/frozen must be finite, non-negative, and
 Exports          formula-leading cells are prefixed so opening the CSV in Excel
                  does not execute `=cmd|...`.
 ```
+
+## Debts and receivables
+
+One collection with a `direction`: `payable` (utang — I owe) and `receivable`
+(piutang — owed to me).
+
+A debt is a **promise, not a balance change**. Recording "I owe Budi 500.000"
+moves no money, because none has moved yet. Money moves only on an explicit
+action:
+
+```text
+Payable  Cairkan dana      loan arrives  -> income into a wallet
+Payable  Catat pembayaran  repayment     -> expense from a wallet
+Receivable  Cairkan dana   money lent    -> expense from a wallet
+Receivable  Catat pembayaran  collected  -> income into a wallet
+```
+
+Those four write through `recordTransaction`, so the wallet is updated by the
+same code path as a typed transaction, and all of them are flagged
+`excludeFromStats`. Borrowing is not income and repaying is not spending — the
+money was accounted for when the debt was created. Without that flag a 1.000.000
+loan would appear as 1.000.000 of income *and* 1.000.000 of expense.
+
+One shared predicate (`lib/transaction-stats.js`) applies the exclusion to every
+aggregate: income-expense, expense-by-category, financial-trend,
+budget-vs-actual, budget usage, and the totals on the transactions page. A new
+flag touching six readers is exactly the kind of change that silently skews
+reports if each reader decides for itself.
+
+Derived, never stored:
+
+```text
+remaining    principal - sum(payments)   recomputed on every read
+net worth    wallet total + receivables - payables
+overdue      due date before today, still open
+```
+
+Rules: overpayment is refused with the remaining figure; a payment can be undone
+(which reverses the wallet and reopens the note); editing below the amount
+already paid is refused; disbursing twice is refused rather than double-crediting.
+Deleting a note does **not** delete the transactions it produced — those are real
+cash movements with their own history.
 
 ## Recurring rules
 
