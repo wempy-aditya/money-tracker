@@ -33,6 +33,7 @@ app.use('/api/budgeting', requireAuth, require('./routes/budgeting'));
 app.use('/api/transactions', requireAuth, require('./routes/transactions'));
 app.use('/api/analytics', requireAuth, require('./routes/analytics'));
 app.use('/api/goals', requireAuth, require('./routes/goals'));
+app.use('/api/debts', requireAuth, require('./routes/debts'));
 app.use('/api/recurring', requireAuth, require('./routes/recurring'));
 app.use('/api/insights', requireAuth, require('./routes/insights'));
 app.use('/api/profile', requireAuth, require('./routes/profile'));
@@ -59,6 +60,7 @@ const PAGES = {
 	'/budget': 'budget.html',
 	'/transactions': 'transactions.html',
 	'/goals': 'goals.html',
+	'/debts': 'debts.html',
 	'/recurring': 'recurring.html',
 	'/insights': 'insights.html',
 	'/guide': 'guide.html',

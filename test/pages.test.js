@@ -378,7 +378,7 @@ test('mobile bottom nav mirrors the top bar destinations', () => {
 		assert.ok(panelStart >= 0, `${page} mobile sheet has no panel`);
 		const panel = bottom.slice(panelStart, bottom.indexOf('</div>', panelStart));
 		const sheetTargets = [...panel.matchAll(/href="\/([\w-]+)"/g)].map((m) => m[1]);
-		assert.deepEqual(sheetTargets, ['chat', 'goals', 'recurring', 'insights', 'guide', 'profile', 'settings'], `${page} mobile sheet destinations drift`);
+		assert.deepEqual(sheetTargets, ['chat', 'debts', 'goals', 'recurring', 'insights', 'guide', 'profile', 'settings'], `${page} mobile sheet destinations drift`);
 	}
 });
 

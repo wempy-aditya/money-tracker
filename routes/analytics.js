@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { firestore } = require('../db/firestore');
 const { expenseTotalsForMonth } = require('../lib/budget-usage');
+const { isStatExcluded } = require('../lib/transaction-stats');
 
 const db = firestore();
 const transactionsCollection = db.collection('transactions');
@@ -38,6 +39,8 @@ router.get('/income-expense/:userId/:month', async (req, res) => {
 
     querySnapshot.forEach(doc => {
       const transaction = doc.data();
+      // Debt movements move a wallet but are not income or spending.
+      if (isStatExcluded(transaction)) return;
       if (transaction.type === 'income') {
         totalIncome += transaction.amount;
       } else {
@@ -133,6 +136,7 @@ router.get('/expense-by-category/:userId/:month', async (req, res) => {
     let categoryExpenses = {};
     querySnapshot.forEach(doc => {
       const transaction = doc.data();
+      if (isStatExcluded(transaction)) return;
       if (!categoryExpenses[transaction.category]) {
         categoryExpenses[transaction.category] = 0;
       }
@@ -169,6 +173,7 @@ router.get('/financial-trend/:userId', async (req, res) => {
 
       querySnapshot.forEach(doc => {
         const transaction = doc.data();
+        if (isStatExcluded(transaction)) return;
         if (transaction.type === 'income') {
           totalIncome += transaction.amount;
         } else {

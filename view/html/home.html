@@ -74,6 +74,7 @@
                     </button>
                     <div class="nav__group__menu" data-nav-group-menu hidden>
                         <a class="nav__link" href="/chat">Asisten</a>
+                        <a class="nav__link" href="/debts">Utang &amp; Piutang</a>
                         <a class="nav__link" href="/goals">Target</a>
                         <a class="nav__link" href="/recurring">Aturan</a>
                         <a class="nav__link" href="/insights">Insights</a>
@@ -107,6 +108,7 @@
         <div class="bottom-nav__backdrop" data-bottom-sheet-backdrop></div>
         <div class="bottom-nav__panel" role="menu" aria-label="Lainnya">
                         <a class="nav__link" href="/chat">Asisten</a>
+                        <a class="nav__link" href="/debts">Utang &amp; Piutang</a>
                         <a class="nav__link" href="/goals">Target</a>
                         <a class="nav__link" href="/recurring">Aturan</a>
                         <a class="nav__link" href="/insights">Insights</a>
@@ -209,6 +211,36 @@
             <div class="stat">
                 <div class="stat__label">Rata-rata pengeluaran harian</div>
                 <div class="stat__value" id="dailyAvgExpense">Rp0</div>
+            </div>
+        </div>
+
+        <!-- Utang & piutang: bagian dari posisi keuangan, bukan pengeluaran -->
+        <div class="card mb-16">
+            <div class="card__body">
+                <div class="panel__head">
+                    <h2 class="panel__title">Utang &amp; piutang</h2>
+                    <a class="btn btn--ghost" href="/debts">Kelola</a>
+                </div>
+                <div class="stats">
+                    <div class="stat stat--negative">
+                        <div class="stat__label">Utang belum dibayar</div>
+                        <div class="stat__value" id="dashPayable">Rp0</div>
+                    </div>
+                    <div class="stat stat--positive">
+                        <div class="stat__label">Piutang belum diterima</div>
+                        <div class="stat__value" id="dashReceivable">Rp0</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat__label">Kekayaan bersih</div>
+                        <div class="stat__value" id="dashNetWorth">Rp0</div>
+                        <div class="stat__sub" id="dashNetWorthHint">Saldo + piutang &minus; utang</div>
+                    </div>
+                    <div class="stat stat--warning">
+                        <div class="stat__label">Lewat jatuh tempo</div>
+                        <div class="stat__value" id="dashOverdue">Rp0</div>
+                        <div class="stat__sub" id="dashOverdueCount">tidak ada</div>
+                    </div>
+                </div>
             </div>
         </div>
 

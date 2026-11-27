@@ -37,12 +37,19 @@
 		var expense = 0;
 
 		transactions.forEach(function (transaction) {
+			// Rows flagged excludeFromStats (debt disbursements and repayments) are
+			// deliberately left out of these totals, exactly like the dashboard and
+			// the analytics endpoints. Counting them here made this page report
+			// Rp500.000 of income and expense where the dashboard correctly said 0.
+			if (transaction.excludeFromStats) return;
 			if (transaction.type === 'income') income += Number(transaction.amount) || 0;
 			else expense += Number(transaction.amount) || 0;
 		});
 
 		setText('totalIncome', App.formatRupiah(income));
 		setText('totalExpense', App.formatRupiah(expense));
+		// The row count is the real number of rows, including the excluded ones:
+		// the list below shows every transaction, so the count has to match it.
 		setText('transactionCount', String(transactions.length));
 
 		var net = income - expense;
@@ -116,9 +123,18 @@
 				var category = [transaction.category, transaction.subcategory]
 					.filter(Boolean).join(' / ') || '-';
 
+				// Debt movements change a wallet but are excluded from income and
+				// expense totals. The row is labelled so the number in the monthly
+				// summary not matching the visible rows is explainable.
+				var label = App.escapeHtml(category);
+				if (transaction.excludeFromStats) {
+					label += ' <span class="badge" title="Tidak dihitung sebagai pemasukan/pengeluaran">' +
+						'Tidak dihitung</span>';
+				}
+
 				html += '<tr>' +
 					'<td>' + App.escapeHtml(App.formatDate(transaction.date)) + '</td>' +
-					'<td>' + App.escapeHtml(category) + '</td>' +
+					'<td>' + label + '</td>' +
 					'<td>' + App.escapeHtml(transaction.description || '-') + '</td>' +
 					'<td class="table__num trx-amount--' + (isIncome ? 'income' : 'expense') + '">' +
 					(isIncome ? '+' : '-') + App.formatRupiah(transaction.amount) + '</td>' +

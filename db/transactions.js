@@ -55,6 +55,10 @@ async function adjustBudgetUsed(userId, date, category, subcategory, delta) {
  */
 async function recordTransaction(userId, input) {
   const { date, amount, type, category, subcategory, walletId, description } = input;
+  // A debt movement changes the wallet but is not income or spending: the money
+  // is already counted the day the debt was created. Flagging it keeps the
+  // wallet honest while the income/expense totals stay meaningful.
+  const excludeFromStats = input.excludeFromStats === true;
 
   if (!date || !amount || !type || !walletId) {
     throw Object.assign(new Error('Field tidak lengkap'), { status: 400 });
@@ -101,6 +105,9 @@ async function recordTransaction(userId, input) {
       subcategory,
       walletId,
       description,
+      // Stored only when true, so every pre-existing row keeps its old shape and
+      // no reader has to treat a missing key as meaningful.
+      ...(excludeFromStats ? { excludeFromStats: true } : {}),
     });
 
     const updatedBalance =
@@ -111,7 +118,10 @@ async function recordTransaction(userId, input) {
       await adjustBudgetUsed(userId, date, category, subcategory, amount);
     }
 
-    return { id: ref.id, userId, date, amount, type, category, subcategory, walletId, description };
+    return {
+      id: ref.id, userId, date, amount, type, category, subcategory, walletId, description,
+      ...(excludeFromStats ? { excludeFromStats: true } : {}),
+    };
   });
 }
 

@@ -113,6 +113,49 @@
 
 	/* ------------------------------------------------------------- loaders */
 
+	/**
+	 * Utang, piutang, and the net position they imply.
+	 *
+	 * Kept separate from the wallet summary on purpose: a debt does not change any
+	 * wallet balance, so folding it into "Total saldo" would be wrong. What it does
+	 * change is net worth, which is why that figure is composed here from the
+	 * wallet total plus receivables minus payables.
+	 */
+	function loadDebtSummary() {
+		return Promise.all([
+			App.api('/api/debts'),
+			App.api('/api/analytics/wallets/' + encodeURIComponent(userId))
+		]).then(function (results) {
+			var summary = (results[0] && results[0].summary) || {};
+			var wallets = results[1] || [];
+
+			var cash = wallets.reduce(function (total, wallet) {
+				return total + (Number(wallet.balance) || 0);
+			}, 0);
+
+			var payable = Number(summary.payable) || 0;
+			var receivable = Number(summary.receivable) || 0;
+			var netWorth = cash + receivable - payable;
+
+			setText('dashPayable', App.formatRupiah(payable));
+			setText('dashReceivable', App.formatRupiah(receivable));
+			setText('dashNetWorth', App.formatRupiah(netWorth));
+			setText('dashOverdue', App.formatRupiah(summary.overdueAmount));
+
+			setText('dashNetWorthHint',
+				'Saldo ' + App.formatRupiahShort(cash) +
+				' + piutang ' + App.formatRupiahShort(receivable) +
+				' − utang ' + App.formatRupiahShort(payable));
+
+			setText('dashOverdueCount',
+				summary.overdueCount ? summary.overdueCount + ' catatan lewat tempo' : 'tidak ada');
+		}).catch(function () {
+			// A debt summary is an addition to the dashboard; if it cannot load, the
+			// rest of the page must still render.
+			setText('dashNetWorthHint', 'Ringkasan utang gagal dimuat');
+		});
+	}
+
 	function loadWalletSummary() {
 		return App.api('/api/analytics/wallets/' + encodeURIComponent(userId))
 			.then(function (wallets) {
@@ -472,7 +515,8 @@
 			loadExpenseByCategory(),
 			loadFinancialTrend(),
 			loadBudgetComparison(),
-			loadRecentTransactions()
+			loadRecentTransactions(),
+			loadDebtSummary()
 		]);
 	};
 
